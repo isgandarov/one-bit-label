@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catch a flipped label | Invarianti</title>
+<meta name="description" content="Test three one-bit rules on a 6 and its half-turn. Move the pixels, try a blind round, and draw your own counterexample.">
+<style>
+:root{--b:#005bff;--ink:#07090f;--m:#e70070;--rule:#bcd5ff;--muted:#364b66;--mono:'IBM Plex Mono',Consolas,monospace;--head:Inter,Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:white;color:var(--ink);font:17px/1.48 Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1196px;padding:clamp(15px,3vw,36px) clamp(16px,4vw,54px) 26px;margin:auto}p,figure,h1,h2{margin:0}
+header,footer,.flex,.choices,.tools,.rows,.caption,.quiz{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer{font:14px/1.4 var(--mono);letter-spacing:-.045em}
+header{border-bottom:1px solid var(--rule);padding-bottom:13px}
+a{color:var(--b);text-decoration:none}header a{font:700 23px var(--head);letter-spacing:-.055em}
+h1,h2,.value,.readout,.prompt,button,figcaption{font-family:var(--head);font-weight:700;letter-spacing:-.036em}
+h1{font-size:clamp(35px,6.6vw,79px);line-height:1.04;letter-spacing:-.06em;margin:clamp(21px,2.7vw,34px) 0 12px}
+h1 span,.blue{color:var(--b)}.pink{color:var(--m)}
+.intro{font-size:clamp(18px,2vw,23px);letter-spacing:-.022em;line-height:1.33;max-width:885px}
+.study{display:grid;grid-template-columns:1.05fr 1fr;align-items:start;gap:clamp(32px,5.5vw,72px);margin:32px 0 21px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+figure{text-align:center;min-width:0}
+.frame{position:relative;border:1px solid #8ab5ff;aspect-ratio:1;overflow:hidden}
+canvas{width:100%;height:auto;display:block}
+.pixel{image-rendering:pixelated}
+#draw{touch-action:none;cursor:crosshair}
+.frame:after{content:"";display:none;position:absolute;top:var(--cut,50%);width:100%;height:2px;background:currentColor;box-shadow:0 0 0 1px #fff;pointer-events:none}
+.frame:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent var(--cut,50%),currentColor var(--cut,50%));opacity:0;pointer-events:none}
+.ink .frame:after{display:block}.ink .frame:before{opacity:.10}
+figcaption{line-height:1.2;margin-top:10px;font-size:clamp(18px,2.2vw,23px)}
+.chart{margin:12px auto 4px;display:block;max-width:250px}
+.value{font-size:clamp(20px,2.4vw,28px);line-height:1.2}
+.readout{font-size:clamp(31px,4.5vw,50px);line-height:1.08;letter-spacing:-.055em;margin:0 0 9px}
+#diagnosis{min-height:3em;line-height:1.4}
+.note,.small,.key{font-size:14px;color:var(--muted);line-height:1.38}.note{margin-top:10px;text-align:center}
+.key,.num,.caption,output{font:500 14px/1.36 var(--mono);letter-spacing:-.04em}
+.key{margin:12px 0 7px;color:#253750}
+button{background:white;font-size:16px;line-height:1.2;letter-spacing:-.025em;color:#004fcf;border:1px solid #87aeff;padding:11px 15px;border-radius:8px;min-height:44px;cursor:pointer}
+button:hover{background:#e4f9ff;border-color:#00b8ed}button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #00c7e4;outline-offset:3px}
+button:disabled{cursor:default;opacity:.45}
+button[aria-pressed=true],.primary{background:var(--b);border-color:var(--b);color:white}
+.tools{gap:8px;justify-content:center;flex-wrap:wrap;margin-top:17px}
+.choices{gap:0;border:1px solid var(--b);border-radius:7px;overflow:hidden;margin:15px 0 13px}
+.choices button{flex:1;padding:11px 5px;border:0;border-radius:0;min-height:48px}
+.choices button+button{border-left:1px solid var(--b)}
+.choices button:focus-visible{outline-offset:-4px}
+.caption{margin:16px 0 4px;color:#243b5c}
+input[type=range]{display:block;width:100%;margin:0;height:27px;accent-color:var(--b);cursor:pointer}
+.moves .tools{justify-content:start;margin:13px 0}
+.wraprow{display:flex;align-items:center;gap:9px;font-size:15px;cursor:pointer}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--b);margin:0}
+#check{width:100%;margin-top:16px;min-height:46px}
+#testresult{margin-top:9px}.spectra{display:grid;grid-template-columns:minmax(90px,130px) 32px minmax(90px,130px) 1fr;gap:14px;align-items:center;border-top:1px solid var(--rule);padding:23px 0}
+.spectra .equals{text-align:center;font:700 35px var(--head)}
+.spectra article{margin-left:18px}
+h2{font-size:clamp(26px,3vw,35px);line-height:1.12;letter-spacing:-.047em;margin-bottom:8px}
+.quiz{display:grid;grid-template-columns:1fr 1fr;gap:27px;border-top:1px solid var(--rule);padding:24px 0}
+#blind{text-align:center}#blind .tools{margin:0}
+#clue{max-width:390px;margin:0 auto 10px}
+#reveal{display:grid;grid-template-columns:88px auto;gap:16px;text-align:left;align-items:center;margin:10px auto;max-width:385px}
+#outcome{font-size:16px}#answer{border:1px solid var(--rule)}
+details{border-top:1px solid var(--rule);padding:17px 0}
+details p{margin:12px 0 0;max-width:850px}
+summary{font:700 19px var(--head);letter-spacing:-.028em;cursor:pointer;color:#004ac9}
+.eq{font:500 16px var(--mono);color:#004ac9;overflow-wrap:anywhere}
+footer{font-size:13px;border-top:1px solid var(--rule);padding-top:16px}
+footer a{color:var(--ink)}
+[hidden]{display:none!important}
+@media(max-width:780px){
+main{max-width:600px}.study,.quiz{display:block}.study{margin:21px 0}
+header,footer{font-size:11px}header a{font-size:19px}
+.pair{gap:16px}.analysis{margin-top:21px}.chart{margin-top:5px}.value{font-size:24px}.num{font-size:13px}
+.spectra{grid-template-columns:1fr 26px 1fr;gap:13px}.spectra article{grid-area:1/1/2/4;margin:0}.spectra canvas{max-width:138px}.spectra canvas:first-child{justify-self:end}
+#diagnosis{min-height:0}.quiz{padding:21px 0}#blind{margin-top:16px}.tools{margin-top:12px}button{padding:10px 12px;font-size:15px}
+#clue{max-width:330px}.key{font-size:13px}footer span{max-width:67%}
+}
+@media(max-width:410px){body{font-size:16px}header span{max-width:60%;text-align:right}.num{font-size:12px}.choices button{font-size:14px;min-height:52px}.tools{gap:6px}.tools button{font-size:14px;padding:10px}.pair{gap:12px}.caption{font-size:13px}}
+#testresult:empty{display:none}.row{display:grid;grid-template-columns:90px auto 92px;gap:10px;align-items:center;margin:7px 0}.row b{color:#101620;text-align:right;font:500 14px var(--mono)}.row i{height:7px;background:#deebff;border-radius:4px}.row i::before{content:"";display:block;background:var(--b);width:var(--share);height:100%;border-radius:4px}#testresult p{margin:10px 0}#testresult p:first-child{font-size:15px;font-weight:bold;color:#111c36}.chart{margin-bottom:9px}#num0,#num1{margin-top:3px}
+@media(max-width:780px){.ink .chart{width:118%;max-width:240px;position:relative;left:50%;transform:translateX(-50%)}.num{font-size:13px}}
+.intro strong{color:#0054ef;font-family:var(--head);font-weight:700}
+.proofs pre{font:500 clamp(12px,2.9vw,18px)/1.55 var(--mono);background:white;border:1px solid #bfd4ff;padding:clamp(8px,2vw,18px);margin:14px 0;overflow:auto;max-width:750px}
+.proofs b{color:#0953ea}.proofs code{font:inherit}
+.proofs a{text-decoration:underline}
+@media(max-width:390px){.proofs pre{font-size:clamp(10px,2.9vw,12px)}}
+</style>
+</head>
+<body>
+<main>
+<header><a href="https://invarianti.org">invarianti</a><span>Machine Learning Studio</span></header>
+<h1>Catch a <span>flipped label.</span></h1>
+<p class="intro"><strong>784 pixels</strong> in. <strong>1 bit</strong> out. Can a camera flag an upside-down label without sending the image?</p>
+<section class="study" aria-label="Compare two orientations">
+<div>
+<div class="pair ink" id="pair">
+<figure class="blue"><div class="frame"><canvas class="pixel" width="28" height="28" id="draw" aria-label="Upright label. Draw a new shape here."></canvas></div><figcaption id="leftName">Upright</figcaption><canvas width="600" height="228" class="chart" id="dial0" aria-hidden="true"></canvas><p class="value" id="val0"></p><p class="num" id="num0"></p></figure>
+<figure class="pink"><div class="frame"><canvas class="pixel" width="28" height="28" id="turn" aria-label="The same label turned 180 degrees"></canvas></div><figcaption id="rightName">Upside down</figcaption><canvas width="600" height="228" class="chart" id="dial1" aria-hidden="true"></canvas><p class="value" id="val1"></p><p class="num" id="num1"></p></figure>
+</div>
+<div class="tools"><button id="clear">Draw your own</button><button id="reset">Reset to 6</button></div>
+<p class="note" id="drawhint">Try the three rules, then draw a shape on the left.</p>
+</div>
+<section class="analysis">
+<div aria-live="polite"><h2 class="readout" id="result">One bit is enough.</h2>
+<p id="diagnosis"></p></div>
+<div class="choices" role="group" aria-label="One-bit rule">
+<button id="fixed" aria-pressed="true">Fixed line</button><button id="moving" aria-pressed="false">Moving line</button><button id="phase" aria-pressed="false">Phase bit</button>
+</div>
+<p class="small" id="method"></p>
+<div class="moves">
+<label class="caption" for="vertical">Vertical shift <output id="vy"></output></label>
+<input id="vertical" type="range" min="-2" max="2" step="1" value="0">
+<label class="caption" for="horizontal">Horizontal shift <output id="hx"></output></label>
+<input id="horizontal" type="range" min="-5" max="5" step="1" value="0">
+<div class="tools"><button class="primary" id="up">Move up 1 pixel</button><button id="origin">Center</button></div>
+<label class="wraprow"><input type="checkbox" id="wrap">Wrap pixels around the edges</label>
+</div>
+<button id="check">Test every position</button>
+<div id="testresult" class="small" role="status"></div>
+</section></section>
+<section class="spectra">
+<canvas width="28" height="28" class="pixel" id="freqA" aria-label="Magnitude spectrum of the original"></canvas>
+<div class="equals" id="equals">=</div><canvas width="28" height="28" class="pixel" id="freqB" aria-label="Magnitude spectrum of the rotated image"></canvas>
+<article><h2><span class="blue" id="matches">784 / 784</span> Fourier magnitudes match.</h2>
+<p id="explain"></p>
+<p class="small" id="errordetail"></p></article>
+</section>
+<section class="quiz"><article><h2>Did the label flip?</h2><p>Solve the puzzle from the film. The label has moved. You only get its phase bit. Look at the dot at the start of the wave.</p><p class="key">Below the axis → 1 → upright<br>Above the axis → 0 → upside down</p><p class="small" id="round">Film challenge · 6 or 9?</p></article>
+<div id="blind"><canvas id="clue" width="840" height="310" role="img"></canvas><div class="tools" id="ask"><button id="yes6">Upright · 6</button><button id="no9">Upside down · 9</button></div>
+<div id="reveal" hidden><canvas class="pixel" id="answer" width="28" height="28" aria-label="Revealed label"></canvas><div><p id="outcome" role="status"></p></div></div><div class="tools"><button id="again" class="primary" hidden>Try another shift</button></div>
+</div></section>
+<details><summary>Why the bit survives a shift</summary>
+<p>Sum the ink in each row. Measure the first two nonzero-frequency Fourier modes of these 28 row sums. Their phases are φ₁ and φ₂. The animation plots the sine wave starting at the angle Δ.</p>
+<p class="eq">Δ = 2φ₁ − φ₂ &nbsp; (mod 2π)</p>
+<p>Moving down by one row subtracts one step of phase from the first mode and two steps from the second. In Δ the steps cancel. A horizontal move preserves every row sum. Turning the label upside down reverses the sign of sin Δ. The camera sends 1 for negative and 0 for positive. It abstains on a tie.</p>
+<p>Equivalently, take the imaginary part of the bispectrum entry F(1,0)² × conjugate(F(2,0)). The code treats values within 10⁻¹² times total ink cubed of zero as ties. A symmetric drawing or a missing mode can defeat this rule. You can try drawing one above.</p></details>
+<details class="proofs"><summary>Check the two identities in Lean 4</summary>
+<p>Write the two phases as a and b. A vertical shift subtracts s from the first and 2s from the second. The difference 2a − b stays fixed. A half-turn reverses its sign, with angles understood modulo a full turn.</p>
+<pre><code><b>theorem</b> shift_cancel (a b s : <b>Int</b>) :
+    2 * (a - s) - (b - 2 * s) =
+    2 * a - b := <b>by</b>
+  <b>omega</b></code></pre>
+<pre><code><b>theorem</b> turn_negates (a b s : <b>Int</b>) :
+    2 * (s - a) - (2 * s - b) =
+    -(2 * a - b) := <b>by</b>
+  <b>omega</b></code></pre>
+<p>These short proofs use integer phase ticks. In <a href="https://github.com/isgandarov/one-bit-label/blob/main/OneBit.lean">OneBit.lean</a>, a separate proof handles arbitrary unit phase factors under the Fourier transformation laws. <a href="https://github.com/isgandarov/one-bit-label/blob/main/verify.py">The Python experiment</a> checks the sign for this drawing.</p></details>
+<details><summary>What the experiment measures</summary>
+<p>In this simulation the sender sees the full image. Only the decision travels. Both sides know the label and the bit convention. One bit counts the decision payload. It excludes the camera, computation, calibration, packet headers and timing.</p>
+<p>All three rules count ties as failures. A line splits the ink by summing pixel intensities above and below it. Ink exactly on the line contributes equally to both halves. The moving line follows the midpoint of the occupied rows. A wrapped shape may leave ink at both edges and fool this rule.</p>
+<p>Without wraparound we test all common placements of the two images that keep every inked pixel inside the frame. With wraparound there are 28 × 28 circular shifts. Wrapped pixels reappear on the opposite edge. A fixed decoder is calibrated at the initial position. Both outputs must keep their original, distinct signs for a placement to pass.</p>
+<p>The demonstration assumes an exact half-turn and integer shifts. Real cameras also introduce perspective changes, imperfect alignment, noise and cropping. Performance on physical labels and other handwriting remains unmeasured.</p></details>
+<footer><span>Minimum Physical Information Principle</span><a href="https://invarianti.org">invarianti.org</a></footer>
+</main>
+<script>
+'use strict';
+const original=[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,112,231,247,80,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,64,215,255,255,255,211,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,4,135,255,255,255,255,255,155,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,12,187,255,255,255,255,239,112,8,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,24,203,255,255,255,255,159,16,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,12,195,255,255,255,243,88,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,179,255,255,255,231,48,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,116,255,255,255,231,40,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,36,247,255,255,247,84,88,128,128,116,64,4,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,175,255,255,255,247,255,255,255,255,255,255,219,84,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,48,255,255,255,255,255,255,255,255,255,255,255,255,255,112,0,0,0,0,0,0,0],[0,0,0,0,0,0,151,255,255,255,255,255,255,255,255,255,255,255,255,255,255,64,0,0,0,0,0,0],[0,0,0,0,0,0,235,255,255,255,255,251,159,60,8,0,28,139,255,255,255,199,0,0,0,0,0,0],[0,0,0,0,0,44,255,255,255,255,219,48,0,0,0,0,0,0,163,255,255,255,24,0,0,0,0,0],[0,0,0,0,0,84,255,255,255,223,24,0,0,0,0,0,0,0,68,255,255,255,72,0,0,0,0,0],[0,0,0,0,0,96,255,255,255,64,0,0,0,0,0,0,0,0,32,255,255,255,96,0,0,0,0,0],[0,0,0,0,0,96,255,255,255,40,0,0,0,0,0,0,0,0,68,255,255,255,72,0,0,0,0,0],[0,0,0,0,0,56,255,255,255,104,0,0,0,0,0,0,0,0,147,255,255,255,24,0,0,0,0,0],[0,0,0,0,0,4,243,255,255,219,12,0,0,0,0,0,0,60,251,255,255,203,0,0,0,0,0,0],[0,0,0,0,0,0,143,255,255,255,203,48,0,0,0,12,116,243,255,255,255,80,0,0,0,0,0,0],[0,0,0,0,0,0,16,227,255,255,255,255,215,191,199,247,255,255,255,255,167,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,52,235,255,255,255,255,255,255,255,255,255,255,175,12,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,32,187,255,255,255,255,255,255,255,239,112,4,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,52,128,179,191,191,151,92,8,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]].flat();
+
+const $=id=>document.getElementById(id);
+const N=28,size=N*N;
+const co=Array.from({length:N},(_,i)=>Math.cos(2*Math.PI*i/N));
+const si=Array.from({length:N},(_,i)=>-Math.sin(2*Math.PI*i/N));
+const pixels=Uint8Array.from(original);
+function magnitudes(input){
+ const x=new Float64Array(size),y=new Float64Array(size),mag=new Float64Array(size);
+ for(let r=0;r<N;r++)for(let l=0;l<N;l++){
+  let a=0,b=0;
+  for(let c=0;c<N;c++){const i=c*l%N,z=input[r*N+c];a+=z*co[i];b+=z*si[i]}
+  x[r*N+l]=a;y[r*N+l]=b;
+ }
+ for(let k=0;k<N;k++)for(let l=0;l<N;l++){
+  let a=0,b=0;
+  for(let r=0;r<N;r++){const i=r*k%N,u=x[r*N+l],v=y[r*N+l];a+=u*co[i]-v*si[i];b+=v*co[i]+u*si[i]}
+  mag[((k+14)%N)*N+(l+14)%N]=Math.hypot(a,b)
+ }
+ return mag
+}
+function render(id,data,F=0){
+ const ctx=$(id).getContext('2d'),img=ctx.createImageData(N,N),p=img.data;
+ for(let i=0;i<size;i++){
+  const v=data[i];
+  if(F){
+   const t=Math.pow(Math.log1p(v)/F,2.15);
+   p[4*i]=16+15*t+209*t**4;p[4*i+1]=23+205*t;p[4*i+2]=40+215*Math.min(1,t*1.68)
+  }else{
+   p[4*i]=255-v;p[4*i+1]=255-v;p[4*i+2]=255-v
+  }
+  p[4*i+3]=255;
+ }
+ ctx.putImageData(img,0,0)
+}
+
+const modeNames=['fixed','moving','phase'];
+let mode='fixed';
+const A=Uint8Array.from(original);
+function move(a,dy,dx){
+ const b=new Uint8Array(size);
+ for(let i=0;i<size;i++){
+  const r=(Math.floor(i/N)+N+dy)%N, c=(i%N+N+dx)%N;
+  b[r*N+c]=a[i];
+ }
+ return b;
+}
+function bounds(a){
+ let ry=14,rx=14;
+ for(let i=0;i<size;i++)if(a[i]){
+  const r=Math.floor(i/N),c=i%N;
+  ry=Math.min(ry,r,27-r);rx=Math.min(rx,c,27-c);
+ }
+ return [ry,rx];
+}
+// Row sums suffice for both ink measurements and the phase measurement.
+function measure(a,how){
+ const rows=new Array(N).fill(0);
+ let mass=0,first=N,last=-1;
+ for(let i=0;i<size;i++)if(a[i]){
+  const r=Math.floor(i/N);mass+=a[i];rows[r]+=a[i];
+  first=Math.min(first,r);last=Math.max(last,r);
+ }
+ const cut=mass && how==='moving'?(first+last+1)/2:14;
+ let bottom=0,u=0,v=0,s=0,t=0;
+ rows.forEach((w,r)=>{
+  bottom+=w*(r+.5 === cut ? .5 : (r+.5>cut ? 1 : 0));
+  u+=w*co[r];v+=w*si[r];s+=w*co[2*r%N];t+=w*si[2*r%N];
+ });
+ const re=(u*u-v*v)*s+2*u*v*t,im=2*u*v*s-(u*u-v*v)*t;
+ const bit=how==='phase'?(Math.abs(im)<=1e-12*mass**3?null:Number(im<0)):(2*bottom===mass?null:Number(2*bottom>mass));
+ return {bit,mass,cut,f:mass?bottom/mass:0,angle:Math.atan2(im,re),bottom};
+}
+const signed=n=>(n<0?'−':n>0?'+':'')+Math.abs(n);
+function wave(id,angle,c){
+ const el=$(id),ctx=el.getContext('2d'),w=el.width,h=el.height,y=h/2,r=.355*h,x=r+21,x1=x+1.58*r;
+ ctx.clearRect(0,0,w,h);ctx.lineCap='round';ctx.lineJoin='round';
+ function path(pts,color,width){ctx.lineWidth=width;ctx.strokeStyle=color;ctx.beginPath();pts.forEach(([u,v],k)=>k?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.stroke()}
+ function disc(x,y,r,fill,stroke='',width=3){ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
+ path([[8,y],[w-14,y]],'#9bbeff',3);
+ path([[x,15],[x,h-15]],'#9bbeff',3);
+ path([[x1,15],[x1,h-15]],'#9bbeff',3);
+ disc(x,y,r,'',c,4);
+ const u=x+r*Math.cos(angle),v=y-r*Math.sin(angle);
+ path([[x,y],[u,v]],c,7);
+ ctx.setLineDash([6,8]);path([[u,v],[x1,v]],c,2.5);ctx.setLineDash([]);
+ path(Array.from({length:231},(_,k)=>[x1+(w-18-x1)*k/230,y-r*Math.sin(angle+2.5*Math.PI*k/230)]),c,8);
+ disc(x,y,7,c);disc(u,v,11,c,'#fff',2);disc(x1,v,16,c,'#fff',4);
+}
+function chart(id,v,color){
+ const el=$(id),ctx=el.getContext('2d'),w=el.width,h=el.height;
+ ctx.clearRect(0,0,w,h);
+ if(mode==='phase'){
+  if(v.bit!==null)wave(id,v.angle,color);
+  return;
+ }
+ if(!v.mass)return;
+ const ring=(rad,col,amount,width)=>{
+  ctx.strokeStyle=col;ctx.lineWidth=width;ctx.lineCap='round';
+  ctx.beginPath();ctx.arc(w/2,h/2,rad,-Math.PI/2,2*Math.PI*amount-Math.PI/2);ctx.stroke();
+ };
+ ring(89,'#ddeaff',1,14);ring(89,color,v.f,14);
+ ctx.beginPath();ctx.moveTo(w/2,190);ctx.lineTo(w/2,218);ctx.strokeStyle='#07090f';ctx.lineWidth=4;ctx.stroke();
+ ctx.fillStyle=color;
+ ctx.font='bold 41px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText((v.f*100).toFixed(1)+'%',w/2,h/2);
+}
+function update(){
+ const isRef=pixels.every((x,i)=>x===A[i]),wrap=$('wrap').checked,scope=wrap?[14,14]:bounds(pixels);
+ ['vertical','horizontal'].forEach((name,i)=>{
+  const el=$(name),m=scope[i],old=Number(el.value);
+  el.min=String(-m);el.max=String(wrap?13:m);
+  el.value=String(Math.max(-m,Math.min(Number(el.max),old)));
+  el.disabled=!m;
+ });
+ const y=Number($('vertical').value),x=Number($('horizontal').value);
+ $('vy').textContent=signed(y)+' px';$('hx').textContent=signed(x)+' px';
+ $('up').disabled=y<=Number($('vertical').min);
+ $('leftName').textContent=isRef?'Upright':'Original';
+ $('rightName').textContent=isRef?'Upside down':'Half-turn';
+ const rev=pixels.slice().reverse();
+ const ref=[measure(pixels,mode),measure(rev,mode)],images=[move(pixels,y,x),move(rev,y,x)];
+ const val=images.map(p=>measure(p,mode)),[L,R]=val;
+ const [a,b]=images.map(magnitudes),scale=Math.log1p(Math.max(...a,...b))||1;
+ render('draw',images[0]);render('turn',images[1]);render('freqA',a,scale);render('freqB',b,scale);
+ $('pair').classList.toggle('ink',mode!=='phase');
+ for(const style of modeNames)$(style).setAttribute('aria-pressed',String(mode===style));
+ let n=0,err=0;
+ for(let i=0;i<size;i++){const z=Math.abs(a[i]-b[i]);n+=Number(z<=1e-7);err=Math.max(z,err)}
+ $('matches').textContent=n+' / 784';$('equals').textContent=n===784?'=':'≠';
+ $('errordetail').textContent='Largest numerical difference '+err.toExponential(2)+' · tolerance 10⁻⁷';
+ const same=images[0].every((k,i)=>k===images[1][i]);
+ $('explain').textContent=!L.mass?'Add some ink to see the spectra.':same?'These two images coincide after a half-turn.':'A half-turn of a real image changes no Fourier magnitude. With equal odds for these two images, a classifier that sees only the exact magnitudes can do no better than 50%.';
+ val.forEach((v,i)=>{
+  const el=$('val'+i);
+  el.textContent=!v.mass?'No ink':v.bit===null?'Tie':'Bit '+v.bit;
+  $('num'+i).textContent=!v.mass?'':mode==='phase'?(v.bit===null?'No phase decision':(v.angle<0?'−':'+')+Math.abs(v.angle*180/Math.PI).toFixed(1)+'°'):(v.bit===null?'Equal ink':v.bit?'More below':'More above');
+  el.parentElement.style.setProperty('--cut',v.cut*100/N+'%');
+  chart('dial'+i,v,i===0?'#005bff':'#e70070');
+  $('dial'+i).hidden=!v.mass||mode==='phase'&&v.bit===null;
+ });
+ const ambiguous=L.bit===null||R.bit===null,collide=L.bit===R.bit,old=ref[0].bit===null||ref[1].bit===null||ref[0].bit===ref[1].bit;
+ const reverse=!old&&(ref[0].bit!==L.bit||ref[1].bit!==R.bit);
+ let title,copy;
+ if(!L.mass){title='Draw a shape.';copy='Draw on the left. Its half-turn and both spectra update with each stroke.'}
+ else if(same){title='One image, twice.';copy='This pattern looks identical after rotation. Add a mark away from the center.'}
+ else if(ambiguous){title='The rule abstains.';copy='At least one measurement is tied. This rule cannot separate the pair here.'}
+ else if(collide){title='Both send '+L.bit+'.';copy=mode==='fixed'?'This bit can no longer tell them apart. Try a moving line or switch to the phase bit.':'The rule gives both images the same bit at this position. Try another rule.'}
+ else if(old){title='A local distinction.';copy='The bits differ here, but the original drawing gave a tie. The original pair cannot calibrate this rule.'}
+ else if(reverse){title='The bits reversed.';copy='The two outputs differ, but a receiver using the original mapping would misidentify both images.'}
+ else if(mode==='phase'){title='The phase bit holds.';copy='Move the label. The two phases change together, leaving the dot on the same side of the axis.'}
+ else if(mode==='moving'){title='The line follows.';copy='As long as the ink stays inside the frame, the midpoint travels with the label.'}
+ else if(isRef){title='One bit is enough.';copy='More than half the ink is below the line in the 6. Now move both up one pixel.'}
+ else {title='The bits differ.';copy='Try moving both shapes. Does the same shape always produce the same bit?'}
+ $('result').textContent=title;$('diagnosis').textContent=copy;
+ $('method').textContent=mode==='phase'?'Read two Fourier phases from the pixels. A dot below the horizontal axis sends 1. A dot above sends 0.':(mode==='fixed'?'Split the frame in half.':'Split the occupied height in half.')+' Send 1 for more ink below and 0 for more above. A tie gives no answer.';
+ $('drawhint').textContent=(x||y)?'Drawing will return the original to its starting position.':isRef?'Try the three rules, then draw a shape on the left.':'Drag on the left to add ink. Reset to return to the label.';
+ const count=(1+Number($('vertical').max)-Number($('vertical').min))*(1+Number($('horizontal').max)-Number($('horizontal').min));
+ $('check').textContent='Compare rules on '+count+' '+(wrap?'circular shifts':'unclipped positions');
+ $('check').disabled=!L.mass;
+}
+function resetPosition(){for(const f of ['horizontal','vertical'])$(f).value=0}
+function refresh(){ $('testresult').textContent='';update() }
+for(const name of modeNames)$(name).onclick=()=>{mode=name;update()};
+$('up').onclick=()=>{$('vertical').value=Number($('vertical').value)-1;update()};
+$('origin').onclick=()=>{resetPosition();update()};
+$('wrap').onchange=()=>{const open=$('testresult').hasChildNodes();update();if(open)compareAll()};
+for(const id of ['vertical','horizontal'])$(id).oninput=update;
+$('clear').onclick=()=>{pixels.fill(0);resetPosition();refresh()};
+$('reset').onclick=()=>{pixels.set(original);resetPosition();mode='fixed';$('wrap').checked=false;refresh()};
+function compareAll(){
+ const r=pixels.slice().reverse(),results=[];
+ for(const how of modeNames){
+  const v=measure(pixels,how).bit,w=measure(r,how).bit;
+  const ok=v!==null&&w!==null&&v!==w;
+  let good=0,total=0;
+  for(let y=Number($('vertical').min);y<=Number($('vertical').max);y++){
+   for(let x=Number($('horizontal').min);x<=Number($('horizontal').max);x++){
+    total++;
+    if(ok&&measure(move(pixels,y,x),how).bit===v&&measure(move(r,y,x),how).bit===w)good++;
+   }
+  }
+  results.push({how,good,total});
+ }
+ const panel=$('testresult');
+ panel.innerHTML='<p>Positions where both answers stay correct</p>';
+ for(const {how,good,total} of results){
+  const row=document.createElement('div');
+  row.className='row';
+  const name=document.createElement('span'),bar=document.createElement('i'),score=document.createElement('b');
+  name.textContent=$(how).textContent;
+  bar.style.setProperty('--share',100*good/total+'%');
+  score.textContent=good+' / '+total;
+  row.append(name,bar,score);panel.append(row);
+ }
+ const note=document.createElement('p');
+ note.textContent='The receiver keeps the original mapping. A tie or a changed bit fails that position.';
+ panel.append(note);
+}
+$('check').onclick=compareAll;
+const canvas=$('draw');
+let last=null,pointer=null,scheduled=false;
+function stroke(e){
+ const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)*N/rect.width,y=(e.clientY-rect.top)*N/rect.height;
+ const [x0,y0]=last||[x,y],dx=x-x0,dy=y-y0,len=dx*dx+dy*dy;
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+  const a=c+.5-x0,b=r+.5-y0,t=len?Math.min(1,Math.max(0,(a*dx+b*dy)/len)):0;
+  const z=Math.min(1,Math.max(0,1.86-Math.hypot(a-t*dx,b-t*dy)));
+  pixels[r*N+c]=Math.max(pixels[r*N+c],Math.round(z*255))
+ }
+ last=[x,y];
+ if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;update()})}
+}
+
+canvas.onpointerdown=e=>{
+ if(pointer!==null||e.button!==0)return;
+ resetPosition();$('testresult').textContent='';
+ pointer=e.pointerId;canvas.setPointerCapture(pointer);stroke(e);
+};
+canvas.onpointermove=e=>{if(e.pointerId===pointer)stroke(e)};
+canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{if(e.pointerId===pointer){last=null;pointer=null}};
+let quiz,round=0,score=0;
+function begin(){
+ const flip=round===0||Math.random()<.5;
+ const dx=round===0?-3:Math.floor(11*Math.random())-5;
+ const dy=round===0?2:Math.floor(5*Math.random())-2;
+ const a=move(flip?A.slice().reverse():A,dy,dx);
+ const {angle,bit}=measure(a,'phase');
+ quiz={flip,dx,dy,a,bit};
+ $('reveal').hidden=$('again').hidden=true;$('ask').hidden=false;
+ $('round').textContent=round?'Round '+(round+1)+' · '+score+' / '+round+' correct':'Film challenge · 6 or 9?';
+ wave('clue',angle,'#080c12');
+ $('clue').setAttribute('aria-label','A dot '+(bit?'below':'above')+' the horizontal axis.');
+}
+function guess(flipped){
+ if($('ask').hidden)return;
+ const pass=flipped===quiz.flip;
+ score+=Number(pass);round++;
+ $('ask').hidden=true;$('reveal').hidden=$('again').hidden=false;
+ render('answer',quiz.a);
+ $('outcome').textContent=(pass?'Correct. ':'It was the other way. ')+(quiz.bit?'Below means 1, the upright 6.':'Above means 0, the upside-down 9.')+' Shift in pixels (x, y) = ('+signed(quiz.dx)+', '+signed(quiz.dy)+').';
+ $('round').textContent=score+' / '+round+' correct';
+}
+$('yes6').onclick=()=>guess(false);$('no9').onclick=()=>guess(true);$('again').onclick=begin;
+update();begin();
+</script>
+</body>
+</html>
