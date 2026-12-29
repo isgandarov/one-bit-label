@@ -1,3 +1,14 @@
+# When can a classifier stop?
+
+**[MNIST benchmark](mnist/README.md) · 40% lower median CPU latency · 0 changed predictions**
+
+On 10,000 handwritten digits, the same optimized 101-tree forest took 16.384 µs per digit when it ran every tree and 9.825 µs when it stopped once the winner was certain. A fresh run with the standalone code measured a 41.29% reduction.
+
+- Run `python3 mnist/verify.py` to check the measurements offline.
+- [Train the model and time it yourself](mnist/README.md#train-and-time-it-yourself) or [read the Lean 4 proof](mnist/EarlyStop.lean).
+
+The experiment below asks a related question about transmission. How much does a receiver need to know to tell a label’s orientation?
+
 # 784 pixels in. 1 bit out.
 
 **Can a camera catch an upside-down label without sending the image?** Try this 28 × 28 drawing of a 6 and the 9 you get by turning it upside down. The camera sees all **784 pixels**. The receiver gets **1 bit**.
@@ -36,7 +47,7 @@ The two columns describe different experiments. In the first, the whole digit re
 
 **What is the benefit?** In a design where the receiver only needs an orientation flag, the image can stay at the sensor. Computing a binary decision locally is familiar engineering practice. The experiment asks which decision remains correct when the input moves. A moving line already solves the simple unclipped case. The phase rule also handles wraparound. It uses established signal processing. We make no claim of a new general recognition algorithm.
 
-**Limits.** The simulated sender has the entire image. One bit counts only its decision payload. Real traffic includes overhead. No camera was tested, and we measured no bandwidth, latency or energy savings. Cropping, optical blur, arbitrary rotations and new handwriting are separate tests.
+**Limits.** The simulated sender has the entire image. One bit counts only its decision payload. Real traffic includes overhead. This orientation exercise used no camera and measured no bandwidth, latency or energy savings. Cropping, optical blur, arbitrary rotations and new handwriting are separate tests.
 
 ## Check the proof in Lean 4
 

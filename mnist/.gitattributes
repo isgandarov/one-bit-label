@@ -1,0 +1,2 @@
+record/*.csv text eol=lf
+record/*.gz binary
